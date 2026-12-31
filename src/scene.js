@@ -12,11 +12,12 @@ import { createSeasons } from './seasons.js';
 import { createWeather } from './weather.js';
 import { createDaylight } from './daylight.js';
 import { createPointer } from './pointer.js';
+import { createFlight } from './flight.js';
 import { createTouch } from './touch.js';
 import { SHADOW_EVERY, createQuality } from './quality.js';
 
 const RIM = 2.7; // width of the decorative rim around the playing field
-const HOVER = new THREE.Color('#fff6e2'), FLOW = new THREE.Color('#ffd21f'); // FLOW: Physarum is bright yellow
+const HOVER = new THREE.Color('#fff6e2'), MARK = new THREE.Color('#fff6e2'), FLOW = new THREE.Color('#ffd21f'); // FLOW: Physarum is bright yellow
 const FLOW_LIFT = .12, FULL_FLOW = .5; // how much a tile with a thick tube rises; a tube this thick is shown at its brightest
 const O = new THREE.Object3D(), tint = new THREE.Color();
 const groundHeight = (x, y) => Math.round((Math.sin(x * .33 + 1) * Math.cos(y * .29) + Math.sin((x + y) * .19)) * 2) * .1;
@@ -67,7 +68,12 @@ export function createScene({ calm }) {
   const daylight = createDaylight(scene, clouds.material, birds.material);
 
   const touch = calm ? null : createTouch(scene, tiles, isTree, birds.material);
-  const pointer = createPointer(renderer.domElement, camera, tiles, tileMesh);
+  const tileAt = new Map(tiles.map(t => [t.y * 100 + t.x, t]));
+  const flight = createFlight(scene, (x, y) => tileAt.get(y * 100 + x).h, (x, y) => {
+    const t = tileAt.get(y * 100 + x);
+    return t.shown + (t.look?.floor ?? 0);
+  });
+  const pointer = createPointer(renderer.domElement, camera, tiles, tileMesh, flight.seen);
 
   const quality = createQuality(() => size());
   let frame = 0;
@@ -89,12 +95,13 @@ export function createScene({ calm }) {
       t.color.lerp(t.toColor, f);
       t.top += (t.h + (t.play ? t.look.lift : 0) - t.top) * f;
       t.hover += ((t === hovered ? 1 : 0) - t.hover) * quick;
+      t.mark += ((t.marked ? 1 : 0) - t.mark) * quick;
       t.flow += (t.toFlow - t.flow) * f;
       t.shown = t.top + t.flow * FLOW_LIFT + (touch && t.play ? touch.lift(t) : 0);
       O.position.set(t.X, t.shown - .3, t.Z);
       O.updateMatrix();
       tileMesh.setMatrixAt(i, O.matrix);
-      tileMesh.setColorAt(i, tint.copy(t.color).lerp(FLOW, t.flow * .9).lerp(HOVER, t.hover * .6));
+      tileMesh.setColorAt(i, tint.copy(t.color).lerp(FLOW, t.flow * .9).lerp(MARK, t.mark * .5).lerp(HOVER, t.hover * .6));
     });
     tileMesh.instanceMatrix.needsUpdate = tileMesh.instanceColor.needsUpdate = true;
   }
@@ -145,8 +152,14 @@ export function createScene({ calm }) {
     },
     // thick: for every cell, how thick its tubes are, 0..1
     showFlow(thick) { for (const t of tiles) if (t.play) t.toFlow = Math.min(1, thick[t.i] / FULL_FLOW); },
+    showSwarm(swarm) { flight.sync(swarm); },
+    // the drone to mark, null for none, and the tiles it can fly to
+    chooseDrone(drone, cells) {
+      flight.choose(drone);
+      for (const t of tiles) t.marked = cells.some(c => c.x === t.x && c.y === t.y);
+    },
     // the ground answers a click. planted: something was put there, otherwise it was removed
-    ripple(x, y, planted = true) { touch?.at(tiles.find(t => t.x === x && t.y === y), planted); },
+    ripple(x, y, planted = true) { touch?.at(tileAt.get(y * 100 + x), planted); },
     // returns how dark it is, 0..1
     draw({ dt, time, days, hour }) {
       changeSeason(days);
@@ -158,6 +171,7 @@ export function createScene({ calm }) {
       touch?.update(dt);
       drawTiles(dt, hovered);
       drawThings(dt, time, night);
+      flight.draw(dt, time);
       clouds.update(time);
       birds.update(time);
       controls.update();
@@ -171,6 +185,7 @@ export function createScene({ calm }) {
     // one of the KINDS in weather.js, null: whatever the day brings
     set weather(kind) { weather.forced = kind; },
     onCellClick: f => pointer.onClick(t => f(t.x, t.y)),
+    onDroneClick: f => pointer.onDroneClick(f),
     allowClick: f => pointer.allow(t => f(t.x, t.y)),
     onFrame: f => renderer.setAnimationLoop(f),
   };
@@ -184,7 +199,7 @@ function createGround(scene, seasons) {
     if (e >= RIM) continue;
     const play = inside(x, y), X = x - C, Z = y - C, h = groundHeight(x, y), depth = Math.max(0, 1 - Math.hypot(X, Z) / 18);
     // v: the tile's own random number, picks its shade and delays
-    const t = { x, y, X, Z, h, play, i: play ? y * N + x : -1, v: r(), top: h, shown: h, hover: 0, flow: 0, toFlow: 0, look: null, thing: null, hex: '#000000', color: new THREE.Color(), toColor: new THREE.Color() };
+    const t = { x, y, X, Z, h, play, i: play ? y * N + x : -1, v: r(), top: h, shown: h, hover: 0, flow: 0, toFlow: 0, marked: false, mark: 0, look: null, thing: null, hex: '#000000', color: new THREE.Color(), toColor: new THREE.Color() };
     tiles.push(t);
     if (!play) {
       t.hex = of(r, ISLAND.rim);

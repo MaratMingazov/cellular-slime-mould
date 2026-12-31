@@ -13,6 +13,7 @@ const straight = () => 0;
 // tile: shades of the tile, lift: how much it rises,
 // make: what stands on it, if anything, turn: how that is turned, any way if not given,
 // tall: height of the model, for picking with the mouse, size: its scale, 1 if not given,
+// floor: height of the flat thing under a drone's shadow, 0 if not given,
 // seed: starts the random numbers of the model, tree: birds may sit on it
 const LOOKS = {
   empty: { tile: ['#b3c46c', '#bcca75', '#adbf67', '#c0cb79'], lift: 0 },
@@ -20,8 +21,8 @@ const LOOKS = {
   // edge and middle of a mountain ridge
   hill: { tile: ['#a3a57a'], lift: .02, tall: 1.2, seed: 2, make: r => mountain(r, 1 + r() * .35, false) },
   peak: { tile: ['#9a9880'], lift: .05, tall: 2.2, seed: 3, make: r => mountain(r, 1.9 + r() * .6, true) },
-  base: { tile: ['#a9ada0'], lift: .06, tall: .3, seed: 4, turn: straight, make: pad },
-  target: { tile: ['#8fc0cf'], lift: .08, tall: 1.7, seed: 5, make: beacon },
+  base: { tile: ['#a9ada0'], lift: .06, tall: .3, floor: .11, seed: 4, turn: straight, make: pad },
+  target: { tile: ['#8fc0cf'], lift: .08, tall: 1.7, floor: .12, seed: 5, make: beacon },
   defence: { tile: ['#c4775c'], lift: .06, tall: .9, seed: 6, make: turret },
 };
 export const isTree = look => !!look.tree;

@@ -1,13 +1,14 @@
-// Mouse and touch: which tile is under the pointer, and clicks that are not drags.
+// Mouse and touch: which tile or drone is under the pointer, and clicks that are not drags.
 import * as THREE from 'three';
 
 const DRAG = 5; // pixels; a longer move turns the island instead of clicking
 
-export function createPointer(canvas, camera, tiles, tileMesh) {
+// flying(): drones and where they are seen
+export function createPointer(canvas, camera, tiles, tileMesh, flying) {
   const ray = new THREE.Raycaster(), at = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3();
-  let over = null, press = null, turning = false, click = () => {}, allowed = () => true; // over: last mouse position, press: where a possible click began
+  let over = null, press = null, turning = false, click = () => {}, clickDrone = () => {}, allowed = () => true; // over: last mouse position, press: where a possible click began
 
-  // the nearest thing on the ray: a tile, or a model standing on a tile
+  // the nearest thing on the ray: { drone }, or a tile, also by the model standing on it
   function pick({ x, y }) {
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(at.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera);
@@ -20,6 +21,15 @@ export function createPointer(canvas, camera, tiles, tileMesh) {
       const d = hit.distanceTo(ray.ray.origin);
       if (d < near) { near = d; found = t; }
     }
+    let drone = null;
+    for (const f of flying()) {
+      box.min.set(f.x - .45, f.y - .3, f.z - .45);
+      box.max.set(f.x + .45, f.y + .3, f.z + .45);
+      if (!ray.ray.intersectBox(box, hit)) continue;
+      const d = hit.distanceTo(ray.ray.origin);
+      if (d < near) { near = d; drone = f.drone; }
+    }
+    if (drone) return { drone };
     return found && found.play && allowed(found) ? found : null;
   }
 
@@ -33,22 +43,24 @@ export function createPointer(canvas, camera, tiles, tileMesh) {
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > DRAG) { press = null; turning = true; }
   });
   canvas.addEventListener('pointerup', e => {
-    const tile = press && pick(point(e));
+    const found = press && pick(point(e));
     press = null;
     turning = false;
-    if (tile) click(tile);
+    if (found?.drone) clickDrone(found.drone);
+    else if (found) click(found);
   });
   canvas.addEventListener('pointercancel', () => { press = null; turning = false; });
   canvas.addEventListener('pointerleave', () => { over = null; });
 
   return {
-    // asked every frame, because the island moves under a resting mouse
+    // the tile under the mouse, or { drone }. Asked every frame, because the island moves under a resting mouse
     hovered() {
       const tile = over && !turning ? pick(over) : null;
       canvas.style.cursor = tile ? 'pointer' : '';
       return tile;
     },
     onClick(f) { click = f; },
+    onDroneClick(f) { clickDrone = f; },
     // f: may this tile be clicked now? The others are not highlighted
     allow(f) { allowed = f; },
   };

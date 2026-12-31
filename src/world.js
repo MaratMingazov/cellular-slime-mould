@@ -3,7 +3,7 @@ import { N, inside } from './island.js';
 
 export const REACH = 1; // an air defence hits the tiles this close around it, diagonals too
 
-const BASE = [[6, 19], [7, 19], [6, 20], [7, 20]];
+const BASE = [[7, 19]];
 // rows of mountains: y, first x, last x. There is always more than one way around them
 const MOUNTAINS = [
   [8, 13, 14], [9, 13, 15], [10, 14, 16], [11, 15, 17], [12, 16, 17], [13, 17, 18],

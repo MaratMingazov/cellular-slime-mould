@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cellular Slime Mould</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<style>html { background: linear-gradient(#7f93bd, #e6b3b4, #ffcf9f) fixed; } /* the sky at 6:00, when the game starts */</style>
+<style>html { background: linear-gradient(#9cc4d4, #e6e3cf, #f8d3ae) fixed; } /* the sky at noon, when the game starts */</style>
 <link rel="preload" href="./fonts/futura-handwritten.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css">
 <script type="importmap">
@@ -20,8 +20,12 @@
 <div id="title" aria-hidden="true">Cellular Slime Mould</div>
 <div id="ui">
   <div role="group" aria-label="What a click puts on the island"><button data-tool="target" aria-pressed="true">Target</button><button data-tool="defence" aria-pressed="false">Air defence</button></div>
-  <div><button id="play">Pause</button><button id="clear">Clear</button></div>
+  <div><button id="play">Play</button><button id="step">Next step</button><button id="clear">Clear</button></div>
 </div>
+<aside id="drone" class="card" aria-label="The chosen drone" hidden>
+  <button class="close" aria-label="Close">×</button>
+  <div class="body"></div>
+</aside>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

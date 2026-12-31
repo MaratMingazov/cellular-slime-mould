@@ -17,6 +17,7 @@ function button(label, press) {
 button(() => `Season: ${island.season}`, () => { island.season = SEASONS[(SEASONS.indexOf(island.season) + 1) % 4]; });
 button(() => `Weather: ${skies[sky] ?? 'auto'}`, () => { sky = (sky + 1) % skies.length; island.weather = skies[sky]; });
 button(() => '+6 hours', () => { island.hour += 6; });
+button(() => `Slime on tiles: ${island.slimeShown ? 'on' : 'off'}`, () => { island.slimeShown = !island.slimeShown; });
 
 // how greedy the slime is: to the left many ways side by side, to the right a few thin ones
 const { min, max } = island.greedRange, greed = Object.assign(document.createElement('input'), { type: 'range', min, max, step: .05, value: island.greed });

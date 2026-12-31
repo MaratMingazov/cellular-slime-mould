@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SHADOW_SIZE } from './quality.js';
 
-export const DAY_LENGTH = 240, START_HOUR = 6; // DAY_LENGTH: seconds per day
+export const DAY_LENGTH = 240, START_HOUR = 12; // DAY_LENGTH: seconds per day
 const DAWN = 5, DUSK = 21; // the sun is up between DAWN and DUSK
 // [hour, sky top / middle / bottom, ambient from sky / from ground / strength, sun or moon color / strength, cloud color / own light, night 0..1]
 const NIGHT = ['#0c1430', '#1d2a52', '#46466f', '#6d86c9', '#3a3358', 1.35, '#a9c3ff', 1.7, '#8287a0', '#1b1e30', 1];
