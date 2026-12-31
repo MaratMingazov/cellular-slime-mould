@@ -1,0 +1,44 @@
+@font-face { font-family: "Futura Handwritten"; src: url("./fonts/futura-handwritten.woff2") format("woff2"); font-display: block; }
+body {
+  --hand: "Futura Handwritten", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; /* buttons and titles */
+  --ink: #4b4a42;
+  --button: rgba(255, 255, 255, .45);
+  --chosen: rgba(255, 255, 255, .7); /* the tool in hand */
+  font: 500 14px ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+body.dark {
+  --ink: #dfe8ff;
+  --button: rgba(150, 180, 230, .13);
+  --chosen: rgba(150, 180, 230, .32);
+}
+html, body { margin: 0; height: 100%; overflow: hidden; }
+canvas { display: block; touch-action: none; }
+
+/* until the first frame there is only the sky and the title, then the island fades in */
+#title {
+  position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font: 400 clamp(44px, 11vw, 84px) var(--hand); color: #46343c; transition: opacity .7s;
+}
+canvas, #ui { opacity: 0; transition: opacity 1.2s; }
+.ready canvas, .ready #ui { opacity: 1; }
+.ready #title { opacity: 0; }
+
+#ui { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 10px; width: max-content; }
+#ui div {
+  display: flex; align-items: center; padding: 5px; border-radius: 99px; background: var(--button); white-space: nowrap;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+button {
+  font: 400 17px var(--hand); color: var(--ink); background: none; border: 0;
+  padding: 9px 16px; border-radius: 99px; cursor: pointer; transition: background .3s;
+}
+button:hover, button:focus-visible { background: var(--button); outline: none; }
+button[aria-pressed="true"] { background: var(--chosen); }
+#play { min-width: 88px; }
+@media (max-width: 480px) { #ui { gap: 6px; } #ui button { padding-inline: 10px; font-size: 16px; } #play { min-width: 72px; } }
+/* blurring what is behind the buttons every frame is hard work for a phone */
+@media (pointer: coarse) {
+  body { --button: rgba(255, 255, 255, .55); }
+  body.dark { --button: rgba(110, 132, 190, .38); }
+  #ui div { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
