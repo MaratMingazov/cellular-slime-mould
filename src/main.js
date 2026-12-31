@@ -1,16 +1,19 @@
 // Ties everything together: the world, the time, the buttons and the picture.
 import { at, createWorld, canClick, click, clear } from './world.js';
 import { lookAt } from './look.js';
+import { createSlime, adapt, step, thickness, GREED } from './slime.js';
 import { createScene } from './scene.js';
 import { DAY_LENGTH, START_HOUR } from './daylight.js';
 import { SEASONS, SEASON_DAYS } from './seasons.js';
 
+const TICK = 1 / 12; // seconds per tick of the slime
 const $ = q => document.querySelector(q);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let days = START_HOUR / 24; // since the beginning of summer
-let playing = true, last = 0;
+let playing = true, last = 0, sinceTick = 0;
 let world = createWorld(), tool = 'target'; // tool: what a click puts on free ground
+const slime = createSlime(world);
 
 const scene = createScene({ calm });
 scene.sync(lookAt(world), { instant: true });
@@ -38,6 +41,7 @@ for (const button of tools) button.onclick = () => {
 
 function change(next) {
   world = next;
+  adapt(slime, world);
   scene.sync(lookAt(world), { byHand: true });
 }
 $('#clear').onclick = () => change(clear(world));
@@ -52,7 +56,11 @@ scene.onCellClick((x, y) => {
 scene.onFrame(ms => {
   const now = ms / 1000, dt = Math.max(0, Math.min(.05, now - last));
   last = now;
-  if (playing) days += dt / DAY_LENGTH;
+  if (playing) {
+    days += dt / DAY_LENGTH;
+    for (sinceTick += dt; sinceTick > TICK; sinceTick -= TICK) step(slime);
+    scene.showFlow(thickness(slime));
+  }
   const night = scene.draw({ dt, time: calm ? 0 : now, days, hour: days % 1 * 24 });
   document.body.classList.add('ready'); // the first frame is there, the title may go
   document.body.classList.toggle('dark', night > .2); // light text on dark buttons
@@ -61,6 +69,10 @@ scene.onFrame(ms => {
 // for console debugging: island.put('target', 20, 9), island.hour = 20, island.season = 'winter', island.weather = 'snow'
 window.island = {
   get world() { return world; },
+  get slime() { return slime; },
+  greedRange: GREED,
+  set greed(g) { slime.greed = g; },
+  get greed() { return slime.greed; },
   put(kind, x, y) { change(click(world, x, y, kind)); },
   set hour(h) { days = Math.floor(days) + h / 24; },
   get hour() { return days % 1 * 24; },

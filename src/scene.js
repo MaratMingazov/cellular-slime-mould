@@ -16,7 +16,8 @@ import { createTouch } from './touch.js';
 import { SHADOW_EVERY, createQuality } from './quality.js';
 
 const RIM = 2.7; // width of the decorative rim around the playing field
-const HOVER = new THREE.Color('#fff6e2');
+const HOVER = new THREE.Color('#fff6e2'), FLOW = new THREE.Color('#ffd21f'); // FLOW: Physarum is bright yellow
+const FLOW_LIFT = .12, FULL_FLOW = .5; // how much a tile with a thick tube rises; a tube this thick is shown at its brightest
 const O = new THREE.Object3D(), tint = new THREE.Color();
 const groundHeight = (x, y) => Math.round((Math.sin(x * .33 + 1) * Math.cos(y * .29) + Math.sin((x + y) * .19)) * 2) * .1;
 const spring = q => 1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2; // slight overshoot while growing
@@ -88,11 +89,12 @@ export function createScene({ calm }) {
       t.color.lerp(t.toColor, f);
       t.top += (t.h + (t.play ? t.look.lift : 0) - t.top) * f;
       t.hover += ((t === hovered ? 1 : 0) - t.hover) * quick;
-      t.shown = t.top + (touch && t.play ? touch.lift(t) : 0);
+      t.flow += (t.toFlow - t.flow) * f;
+      t.shown = t.top + t.flow * FLOW_LIFT + (touch && t.play ? touch.lift(t) : 0);
       O.position.set(t.X, t.shown - .3, t.Z);
       O.updateMatrix();
       tileMesh.setMatrixAt(i, O.matrix);
-      tileMesh.setColorAt(i, tint.copy(t.color).lerp(HOVER, t.hover * .6));
+      tileMesh.setColorAt(i, tint.copy(t.color).lerp(FLOW, t.flow * .9).lerp(HOVER, t.hover * .6));
     });
     tileMesh.instanceMatrix.needsUpdate = tileMesh.instanceColor.needsUpdate = true;
   }
@@ -141,6 +143,8 @@ export function createScene({ calm }) {
         }
       }
     },
+    // thick: for every cell, how thick its tubes are, 0..1
+    showFlow(thick) { for (const t of tiles) if (t.play) t.toFlow = Math.min(1, thick[t.i] / FULL_FLOW); },
     // the ground answers a click. planted: something was put there, otherwise it was removed
     ripple(x, y, planted = true) { touch?.at(tiles.find(t => t.x === x && t.y === y), planted); },
     // returns how dark it is, 0..1
@@ -180,7 +184,7 @@ function createGround(scene, seasons) {
     if (e >= RIM) continue;
     const play = inside(x, y), X = x - C, Z = y - C, h = groundHeight(x, y), depth = Math.max(0, 1 - Math.hypot(X, Z) / 18);
     // v: the tile's own random number, picks its shade and delays
-    const t = { x, y, X, Z, h, play, i: play ? y * N + x : -1, v: r(), top: h, shown: h, hover: 0, look: null, thing: null, hex: '#000000', color: new THREE.Color(), toColor: new THREE.Color() };
+    const t = { x, y, X, Z, h, play, i: play ? y * N + x : -1, v: r(), top: h, shown: h, hover: 0, flow: 0, toFlow: 0, look: null, thing: null, hex: '#000000', color: new THREE.Color(), toColor: new THREE.Color() };
     tiles.push(t);
     if (!play) {
       t.hex = of(r, ISLAND.rim);
