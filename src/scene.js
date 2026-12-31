@@ -11,6 +11,7 @@ import { createClouds, createBirds } from './scenery.js';
 import { createSeasons } from './seasons.js';
 import { createWeather } from './weather.js';
 import { createDaylight } from './daylight.js';
+import { createKeys } from './keys.js';
 import { createPointer } from './pointer.js';
 import { createFlight } from './flight.js';
 import { createTouch } from './touch.js';
@@ -58,6 +59,7 @@ export function createScene({ calm }) {
   const controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableDamping: true, autoRotate: !calm, autoRotateSpeed: .2, maxPolarAngle: 1.35, minDistance: 18, maxDistance: 100 });
   controls.target.set(0, -2.5, 0);
+  const moveView = createKeys(camera, controls);
 
   const scene = new THREE.Scene();
   const seasons = createSeasons();
@@ -167,7 +169,8 @@ export function createScene({ calm }) {
       const night = daylight.update(hour, time, weather.gloom);
       weather.update({ dt, time, days, night, snow: seasons.snow, water: [] });
       const hovered = pointer.hovered();
-      controls.autoRotate = !calm && !hovered; // hold still while the player aims
+      const moved = moveView(dt);
+      controls.autoRotate = !calm && !hovered && !moved; // hold still while the player aims
       touch?.update(dt);
       drawTiles(dt, hovered);
       drawThings(dt, time, night);

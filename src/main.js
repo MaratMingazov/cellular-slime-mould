@@ -108,7 +108,7 @@ scene.onFrame(ms => {
     }
   }
   const night = scene.draw({ dt, time: calm ? 0 : now, days, hour: days % 1 * 24 });
-  document.body.classList.add('ready'); // the first frame is there, the title may go
+  document.body.classList.add('ready'); // the first frame is there, the island may fade in
   document.body.classList.toggle('dark', night > .2); // light text on dark buttons
 });
 
